@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Competitive Strategy Simulator — BUS4250</title>
+<style>
+  :root{
+    --bg:#eef2f9;--surface:#ffffff;--surface-2:#f6f8fc;--ink:#111827;--ink-soft:#4b5563;--ink-faint:#6b7280;
+    --line:#e2e8f0;--brand:#3b3f8f;--brand-2:#4f46e5;--accent:#0ea5a8;
+    --strong:#137a4b;--strong-bg:#e6f6ee;--mid:#8a5a00;--mid-bg:#fdf3e0;--weak:#334155;--weak-bg:#eef1f6;
+    --focus:#1d4ed8;--radius:16px;--shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px rgba(16,24,40,.06);
+    font-synthesis:none;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.6;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:940px;margin:0 auto;padding:24px 18px 64px;}
+
+  .masthead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;background:var(--surface);
+    border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);margin-bottom:18px;}
+  .uni{font-weight:800;letter-spacing:-.01em;color:var(--brand);font-size:15px;}
+  .course-chip{margin-left:auto;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--brand-2);
+    background:#eef0ff;border:1px solid #dfe2ff;padding:5px 10px;border-radius:999px;text-transform:uppercase;}
+
+  .hero{background:linear-gradient(135deg,#3b3f8f 0%,#4f46e5 55%,#0ea5a8 130%);color:#fff;border-radius:var(--radius);
+    padding:26px 26px 24px;box-shadow:var(--shadow);margin-bottom:18px;}
+  .kicker{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;letter-spacing:.10em;
+    text-transform:uppercase;background:rgba(255,255,255,.16);padding:5px 11px;border-radius:999px;margin-bottom:12px;}
+  .hero h1{margin:.1em 0 .35em;font-size:clamp(24px,4.6vw,34px);line-height:1.12;letter-spacing:-.02em;}
+  .hero p{margin:0;max-width:62ch;color:#eef0ff;font-size:15px;}
+
+  .tracker{list-style:none;display:flex;gap:6px;margin:16px 0 0;padding:0;flex-wrap:wrap;}
+  .tracker li{flex:1 1 0;min-width:118px;display:flex;align-items:center;gap:9px;background:var(--surface);
+    border:1px solid var(--line);border-radius:12px;padding:9px 11px;font-size:12px;color:var(--ink-faint);}
+  .tracker .dot{width:24px;height:24px;flex:0 0 24px;border-radius:8px;background:var(--surface-2);color:var(--ink-faint);
+    display:grid;place-items:center;border:1px solid var(--line);font-size:12px;}
+  .tracker li[aria-current="step"]{border-color:var(--brand-2);box-shadow:0 0 0 2px #dfe2ff inset;}
+  .tracker li[aria-current="step"] .dot{background:var(--brand-2);color:#fff;border-color:var(--brand-2);}
+  .tracker li.done{color:var(--ink);}
+  .tracker li.done .dot{background:var(--strong-bg);color:var(--strong);border-color:#bfe6cf;}
+  .tracker .lab{font-weight:600;line-height:1.15;}
+
+  .progress .meta{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-faint);margin-bottom:6px;font-weight:600;}
+  .bar{height:8px;background:#dbe2ee;border-radius:999px;overflow:hidden;}
+  .bar>span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brand-2),var(--accent));border-radius:999px;transition:width .35s ease;}
+
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px 24px 26px;margin-top:18px;}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--brand-2);margin:0 0 6px;}
+  h2.q{font-size:clamp(19px,3vw,23px);margin:0 0 6px;letter-spacing:-.01em;}
+  .lead{color:var(--ink-soft);margin:0 0 16px;}
+
+  .scenario{background:var(--surface-2);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:14px 16px;margin:0 0 18px;}
+  .scenario h3{margin:0 0 8px;font-size:13px;letter-spacing:.03em;text-transform:uppercase;color:var(--ink-faint);}
+  .scenario p{margin:0 0 8px;color:var(--ink-soft);font-size:14.5px;}
+  .facts{margin:0;padding:0;list-style:none;display:grid;gap:8px;}
+  .facts.two{grid-template-columns:1fr 1fr;}
+  @media(max-width:560px){.facts.two{grid-template-columns:1fr;}}
+  .facts li{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--ink-soft);}
+  .facts svg{flex:0 0 18px;margin-top:2px;color:var(--brand-2);}
+  .subhead{font-weight:700;font-size:13px;color:var(--ink);margin:12px 0 6px;letter-spacing:.02em;}
+
+  fieldset{border:0;margin:0;padding:0;}
+  legend{padding:0;font-weight:700;font-size:15px;color:var(--ink);margin-bottom:4px;}
+  .hint{font-size:13px;color:var(--ink-faint);margin:0 0 12px;}
+  .options{display:grid;gap:12px;}
+  .opt{position:relative;display:block;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);
+    padding:14px 16px 14px 48px;cursor:pointer;transition:border-color .15s,background .15s;}
+  .opt:hover{border-color:#c7cbf5;background:#fbfbff;}
+  .opt input{position:absolute;left:16px;top:16px;width:20px;height:20px;margin:0;accent-color:var(--brand-2);cursor:pointer;}
+  .opt .otxt{font-size:14.5px;color:var(--ink);}
+  .opt .osub{display:block;font-size:13px;color:var(--ink-faint);margin-top:3px;}
+  .opt:focus-within{outline:3px solid var(--focus);outline-offset:2px;}
+  .opt.sel{border-color:var(--brand-2);background:#f3f4ff;}
+  .opt.locked,.opt.locked:hover{cursor:default;}
+  .opt.show-strong{border-color:#8ad0aa;}
+  .opt.show-weak{border-color:#c3ccda;}
+  .opt.show-correct{border-color:#8ad0aa;box-shadow:0 0 0 2px #cdeddb inset;}
+  .opt .mark{display:none;align-items:center;gap:6px;margin-top:8px;font-size:12.5px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;}
+  .opt.show-strong .mark.m-strong{display:inline-flex;color:var(--strong);}
+  .opt.show-weak .mark.m-weak{display:inline-flex;color:var(--weak);}
+  .opt.show-correct .mark.m-correct{display:inline-flex;color:var(--strong);}
+
+  .feedback{margin-top:16px;border-radius:12px;padding:14px 16px;border:1px solid var(--line);display:none;background:var(--surface-2);}
+  .feedback.on{display:block;}
+  .feedback .fhead{display:flex;align-items:center;gap:9px;font-weight:800;font-size:14px;margin-bottom:5px;}
+  .feedback .fhead .tag{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:3px 8px;border-radius:999px;}
+  .feedback.q-strong{background:var(--strong-bg);border-color:#bfe6cf;}
+  .feedback.q-strong .tag{background:#cdeddb;color:var(--strong);}
+  .feedback.q-mid{background:var(--mid-bg);border-color:#f0dcae;}
+  .feedback.q-mid .tag{background:#f6e7c2;color:var(--mid);}
+  .feedback.q-weak{background:var(--weak-bg);border-color:#d3dae4;}
+  .feedback.q-weak .tag{background:#dbe2ec;color:var(--weak);}
+  .feedback p{margin:0;color:var(--ink-soft);font-size:14.5px;}
+  .feedback .link{margin-top:9px;font-size:13px;color:var(--ink-faint);font-style:italic;}
+
+  /* Consistency check rows */
+  .consist{display:grid;gap:14px;}
+  .crow{border:1.5px solid var(--line);border-radius:12px;background:var(--surface);padding:14px 16px;}
+  .crow .cd{font-size:14.5px;color:var(--ink);margin-bottom:10px;}
+  .crow .cd b{display:block;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:3px;font-weight:700;}
+  .twochoice{display:flex;gap:8px;flex-wrap:wrap;}
+  .twochoice button{appearance:none;font:inherit;font-weight:700;font-size:13.5px;padding:8px 16px;border-radius:10px;
+    border:1.5px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer;transition:.12s;display:inline-flex;align-items:center;gap:6px;}
+  .twochoice button:hover{border-color:#c7cbf5;background:#f3f4ff;}
+  .twochoice button:focus-visible{outline:3px solid var(--focus);outline-offset:2px;}
+  .twochoice button[aria-pressed="true"]{background:var(--brand-2);border-color:var(--brand-2);color:#fff;}
+  .twochoice button[disabled]{cursor:default;}
+  .cfb{display:none;margin-top:10px;border-radius:10px;padding:10px 12px;font-size:13.5px;border:1px solid var(--line);}
+  .cfb.on{display:block;}
+  .cfb.ok{background:var(--strong-bg);border-color:#bfe6cf;color:#134e33;}
+  .cfb.no{background:var(--mid-bg);border-color:#f0dcae;color:#6b4700;}
+  .cfb .cflabel{display:inline-flex;align-items:center;gap:6px;font-weight:800;text-transform:uppercase;font-size:11px;letter-spacing:.05em;margin-right:6px;}
+
+  .actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px;flex-wrap:wrap;}
+  .selnote{font-size:13px;color:var(--ink-faint);font-weight:600;}
+  .btn{appearance:none;border:0;cursor:pointer;font:inherit;font-weight:700;padding:12px 22px;border-radius:11px;
+    background:var(--brand-2);color:#fff;transition:background .15s,transform .05s;margin-left:auto;}
+  .btn:hover{background:#4038c9;}
+  .btn:active{transform:translateY(1px);}
+  .btn:focus-visible{outline:3px solid var(--focus);outline-offset:3px;}
+  .btn[disabled]{background:#c6cadf;cursor:not-allowed;color:#f4f4f8;}
+  .btn.ghost{background:var(--surface);color:var(--brand-2);border:1.5px solid var(--brand-2);}
+  .btn.ghost:hover{background:#f3f4ff;}
+  .hidden{display:none !important;}
+
+  .score-ring{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:14px;}
+  .ring{--p:0;width:104px;height:104px;border-radius:50%;flex:0 0 104px;display:grid;place-items:center;
+    background:conic-gradient(var(--accent) calc(var(--p)*1%),#e2e8f0 0);}
+  .ring .inner{width:80px;height:80px;border-radius:50%;background:var(--surface);display:grid;place-items:center;text-align:center;}
+  .ring .num{font-size:22px;font-weight:800;color:var(--ink);line-height:1;}
+  .ring .den{font-size:11px;color:var(--ink-faint);}
+  .score-msg h2{margin:0 0 4px;font-size:22px;}
+  .score-msg p{margin:0;color:var(--ink-soft);}
+  .chosen{background:var(--surface-2);border:1px solid var(--line);border-left:4px solid var(--brand-2);border-radius:10px;
+    padding:12px 15px;margin:6px 0 18px;font-size:14.5px;}
+  .chosen b{color:var(--brand);}
+
+  .stage-cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:6px 0 20px;}
+  .scard{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:13px 15px;}
+  .scard .st{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;margin-bottom:5px;color:var(--brand);}
+  .scard .n{width:22px;height:22px;flex:0 0 22px;border-radius:6px;background:#eef0ff;color:var(--brand-2);display:grid;place-items:center;font-size:12px;}
+  .scard p{margin:0;font-size:13.5px;color:var(--ink-soft);}
+
+  .flow{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin:8px 0 20px;}
+  .flow .step{flex:1 1 120px;background:linear-gradient(135deg,#eef0ff,#e6fbfa);border:1px solid #d9deff;border-radius:12px;
+    padding:12px;text-align:center;font-weight:700;font-size:12.5px;color:var(--brand);}
+  .flow .arw{align-self:center;color:var(--brand-2);}
+  @media (max-width:640px){.flow .arw{transform:rotate(90deg);}}
+
+  .closing{background:var(--brand);color:#fff;border-radius:var(--radius);padding:20px 22px;}
+  .closing p{margin:0;color:#eef0ff;font-size:15px;}
+  footer.note{margin-top:22px;text-align:center;font-size:12px;color:var(--ink-faint);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <span class="uni">Nexford University</span>
+    <span class="course-chip">BUS4250 · Practice Activity</span>
+  </header>
+
+  <section class="hero" aria-labelledby="mainTitle">
+    <span class="kicker">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      Competitive Strategy
+    </span>
+    <h1 id="mainTitle">Competitive Strategy Simulator</h1>
+    <p>Guide Harbor Café Group through a five-step process — strengths, customers, competitors, position, and review — to select and apply a competitive strategy that fits the market.</p>
+  </section>
+
+  <ol class="tracker" id="tracker" aria-label="Activity stages">
+    <li data-stage="1"><span class="dot" aria-hidden="true">1</span><span class="lab">Strengths</span></li>
+    <li data-stage="2"><span class="dot" aria-hidden="true">2</span><span class="lab">Customers</span></li>
+    <li data-stage="3"><span class="dot" aria-hidden="true">3</span><span class="lab">Competitors</span></li>
+    <li data-stage="4"><span class="dot" aria-hidden="true">4</span><span class="lab">Position</span></li>
+    <li data-stage="5"><span class="dot" aria-hidden="true">5</span><span class="lab">Review</span></li>
+    <li data-stage="6"><span class="dot" aria-hidden="true">6</span><span class="lab">Consistency</span></li>
+  </ol>
+
+  <!-- INTRO -->
+  <section class="panel" id="intro" aria-labelledby="introHead">
+    <p class="eyebrow">The Scenario</p>
+    <h2 class="q" id="introHead">Harbor Café Group</h2>
+    <p class="lead">Harbor Café runs six cafés in a competitive city market. With limited resources, it must choose one clear competitive position — it cannot pursue every opportunity at once.</p>
+
+    <div class="scenario">
+      <h3>What Harbor Café has</h3>
+      <ul class="facts two">
+        <li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Skilled baristas</span></li>
+        <li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Strong relationships with local food suppliers</span></li>
+        <li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>A loyal group of regular customers</span></li>
+        <li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>A reputation for friendly, personalized service</span></li>
+        <li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Limited purchasing power vs. national chains</span></li>
+        <li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Higher operating costs than large competitors</span></li>
+      </ul>
+      <div class="subhead">What customer research shows</div>
+      <ul class="facts">
+        <li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 8v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.1" fill="currentColor"/></svg><span>Some customers want the lowest price and fast service; another group values local food, specialty drinks, expert staff, and a welcoming atmosphere.</span></li>
+        <li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 8v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.1" fill="currentColor"/></svg><span>National chains already compete hard on low prices and standardized service; few competitors offer a strongly local, personalized experience.</span></li>
+      </ul>
+    </div>
+
+    <p class="lead">You'll work through five rounds plus a final consistency check. Each step gives immediate feedback before you continue, and your work is scored at the end.</p>
+    <div class="actions"><button class="btn" id="startBtn" type="button">Start the activity</button></div>
+  </section>
+
+  <!-- ROUND 1: pick 3 -->
+  <section class="panel hidden" id="round1" aria-labelledby="r1Head">
+    <div class="progress">
+      <div class="meta"><span>Step 1 of 6</span><span>Know Your Strengths</span></div>
+      <div class="bar" role="progressbar" aria-label="Activity progress" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0"><span style="width:0%"></span></div>
+    </div>
+    <p class="eyebrow" style="margin-top:18px;">Round 1 · Know Your Strengths</p>
+    <h2 class="q" id="r1Head" tabindex="-1">Select the three strongest capabilities</h2>
+    <p class="lead">Internal strengths help define a realistic competitive strategy. From the six facts below, choose the <strong>three</strong> capabilities that should most influence Harbor Café's strategy.</p>
+    <form id="r1Form">
+      <fieldset>
+        <legend>Select exactly three capabilities</legend>
+        <p class="hint">Choose three options.</p>
+        <div class="options" id="r1Options" role="group" aria-label="Six capabilities"></div>
+      </fieldset>
+    </form>
+    <div class="feedback" id="r1fb" role="status" aria-live="polite">
+      <div class="fhead"><span class="tag" id="r1Tag"></span><span id="r1Title"></span></div>
+      <p id="r1Body"></p>
+      <div class="link" id="r1Link"></div>
+    </div>
+    <div class="actions">
+      <span class="selnote" id="r1Note" aria-live="polite">0 of 3 selected</span>
+      <button class="btn" id="r1Continue" type="button" disabled>Select three to continue</button>
+    </div>
+  </section>
+
+  <!-- GENERIC SINGLE-SELECT ROUNDS (2-5) -->
+  <section class="panel hidden" id="round" aria-labelledby="roundHead">
+    <div class="progress">
+      <div class="meta"><span id="progLabel">Step 2 of 6</span><span id="progStage">Know Your Customers</span></div>
+      <div class="bar" role="progressbar" aria-label="Activity progress" aria-valuemin="0" aria-valuemax="6" aria-valuenow="1"><span id="progFill" style="width:17%"></span></div>
+    </div>
+    <p class="eyebrow" id="roundEyebrow" style="margin-top:18px;">Round 2 · Know Your Customers</p>
+    <h2 class="q" id="roundHead" tabindex="-1">Question</h2>
+    <p class="lead" id="roundLead"></p>
+    <div class="scenario hidden" id="roundScenario">
+      <h3 id="roundScenarioTitle">Update</h3>
+      <div id="roundScenarioBody"></div>
+    </div>
+    <form id="roundForm">
+      <fieldset>
+        <legend id="roundLegend">Choose one option</legend>
+        <p class="hint">Select one option.</p>
+        <div class="options" id="options" role="radiogroup" aria-labelledby="roundLegend"></div>
+      </fieldset>
+    </form>
+    <div class="feedback" id="feedback" role="status" aria-live="polite">
+      <div class="fhead"><span class="tag" id="fbTag"></span><span id="fbTitle"></span></div>
+      <p id="fbBody"></p>
+      <div class="link" id="fbLink"></div>
+    </div>
+    <div class="actions">
+      <span class="selnote"></span>
+      <button class="btn" id="continueBtn" type="button" disabled>Select an option to continue</button>
+    </div>
+  </section>
+
+  <!-- CONSISTENCY CHECK -->
+  <section class="panel hidden" id="consistency" aria-labelledby="cHead">
+    <div class="progress">
+      <div class="meta"><span>Step 6 of 6</span><span>Strategic Consistency Check</span></div>
+      <div class="bar" role="progressbar" aria-label="Activity progress" aria-valuemin="0" aria-valuemax="6" aria-valuenow="5"><span style="width:83%"></span></div>
+    </div>
+    <p class="eyebrow" style="margin-top:18px;">Final Challenge · Strategic Consistency</p>
+    <h2 class="q" id="cHead" tabindex="-1">Aligned or misaligned?</h2>
+    <p class="lead">Strategic consistency means decisions about products, operations, marketing, and customer experience all support the same strategy — focused differentiation. Mark each proposed decision.</p>
+    <div class="consist" id="consistList" role="group" aria-label="Five proposed decisions"></div>
+    <div class="actions">
+      <span class="selnote" id="cNote" aria-live="polite">0 of 5 marked</span>
+      <button class="btn" id="cContinue" type="button" disabled>Mark all to see results</button>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section class="panel hidden" id="results" aria-labelledby="resultsHead" tabindex="-1">
+    <p class="eyebrow">Results</p>
+    <h2 class="q" id="resultsHead">Your Strategy Summary</h2>
+    <div class="score-ring">
+      <div class="ring" id="ring"><div class="inner"><div class="num" id="scoreNum">0</div><div class="den" id="scoreDen">of 15</div></div></div>
+      <div class="score-msg"><h2 id="scoreHeadline">Nice work</h2><p id="scoreSub"></p></div>
+    </div>
+    <div class="chosen" id="chosenBox">Selected competitive strategy: <b id="chosenText">—</b></div>
+
+    <p class="lead">The five-step selection process you applied:</p>
+    <div class="stage-cards">
+      <div class="scard"><div class="st"><span class="n">1</span>Know Your Strengths</div><p>Assess resources, capabilities, and operational strengths to find where you can create value.</p></div>
+      <div class="scard"><div class="st"><span class="n">2</span>Know Your Customers</div><p>Identify customer needs, preferences, and the features or experiences they value most.</p></div>
+      <div class="scard"><div class="st"><span class="n">3</span>Study Competitors</div><p>Examine competitor offerings and positions to find gaps and opportunities.</p></div>
+      <div class="scard"><div class="st"><span class="n">4</span>Choose Your Position</div><p>Select the approach that best aligns strengths with customer needs and market conditions.</p></div>
+      <div class="scard"><div class="st"><span class="n">5</span>Review and Adjust</div><p>Monitor feedback, competitors, and performance to keep the strategy effective.</p></div>
+    </div>
+
+    <p class="lead">How a strong competitive position comes together:</p>
+    <div class="flow" aria-label="Strengths, customer needs and competitor insight lead to a competitive position, then consistent decisions, then review and adjustment">
+      <div class="step">Strengths + Customer Needs + Competitor Insight</div>
+      <span class="arw" aria-hidden="true">→</span>
+      <div class="step">Competitive Position</div>
+      <span class="arw" aria-hidden="true">→</span>
+      <div class="step">Consistent Decisions</div>
+      <span class="arw" aria-hidden="true">→</span>
+      <div class="step">Review &amp; Adjustment</div>
+    </div>
+
+    <div class="closing">
+      <p>An effective competitive strategy aligns <strong>organizational capabilities, customer value, and market conditions</strong> — and holds that alignment through consistent decisions across products, operations, marketing, and customer experience, adjusting as the market changes.</p>
+    </div>
+
+    <div class="actions"><button class="btn ghost" id="restartBtn" type="button" style="margin-left:0;">Restart activity</button></div>
+  </section>
+
+  <footer class="note">Nexford University · BUS4250 Strategy &amp; Organizational Planning · Practice Activity</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $=function(id){return document.getElementById(id);};
+  var intro=$("intro"), r1=$("round1"), roundSec=$("round"), consist=$("consistency"), results=$("results"), tracker=$("tracker");
+
+  // Scoring: R1=3, R2=1, R3=1, R4=1, R5=1, consistency=5 -> total 12? We'll compute MAX dynamically.
+  var MAXSCORE = 3 + 1 + 1 + 1 + 1 + 5; // 12
+  var score=0;
+  var chosenStrategy="—";
+
+  function setTracker(activeStage, completedUpTo){
+    tracker.querySelectorAll("li").forEach(function(li){
+      var s=parseInt(li.getAttribute("data-stage"),10);
+      li.classList.remove("done"); li.removeAttribute("aria-current");
+      if(completedUpTo && s<=completedUpTo) li.classList.add("done");
+      if(s===activeStage) li.setAttribute("aria-current","step");
+    });
+  }
+  function setBars(done){ // done 0..6
+    document.querySelectorAll(".bar").forEach(function(bar){
+      bar.setAttribute("aria-valuenow", String(done));
+      var sp=bar.querySelector("span"); if(sp) sp.style.width=(done/6*100)+"%";
+    });
+  }
+
+  // ============ ROUND 1 (pick 3) ============
+  var R1OPTS=[
+    {text:"Skilled baristas", correct:true},
+    {text:"Strong local supplier relationships", correct:true},
+    {text:"Personalized customer service", correct:true},
+    {text:"Limited purchasing power", correct:false},
+    {text:"Higher operating costs", correct:false},
+    {text:"Small number of locations", correct:false}
+  ];
+  var r1Answered=false;
+  function buildR1(){
+    r1Answered=false;
+    var box=$("r1Options"); box.innerHTML="";
+    R1OPTS.forEach(function(o,i){
+      var id="r1-"+i;
+      var label=document.createElement("label"); label.className="opt"; label.setAttribute("for",id);
+      var input=document.createElement("input"); input.type="checkbox"; input.id=id; input.value=String(i);
+      input.setAttribute("aria-describedby", id+"-mark");
+      var txt=document.createElement("span"); txt.className="otxt"; txt.textContent=o.text;
+      var mark=document.createElement("span"); mark.id=id+"-mark";
+      mark.innerHTML='<span class="mark m-strong"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Key strength</span>'+
+        '<span class="mark m-weak"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>Not a strength</span>';
+      label.appendChild(input); label.appendChild(txt); label.appendChild(mark);
+      box.appendChild(label);
+      input.addEventListener("change", r1Change);
+    });
+    $("r1fb").className="feedback";
+    $("r1Note").textContent="0 of 3 selected";
+    $("r1Continue").disabled=true; $("r1Continue").textContent="Select three to continue";
+  }
+  function r1Change(){
+    if(r1Answered) return;
+    var inputs=Array.prototype.slice.call($("r1Options").querySelectorAll("input"));
+    var chosen=inputs.filter(function(x){return x.checked;});
+    inputs.forEach(function(x){ x.closest(".opt").classList.toggle("sel", x.checked); });
+    $("r1Note").textContent=chosen.length+" of 3 selected";
+    if(chosen.length===3){
+      r1Answered=true;
+      var correctCount=0;
+      inputs.forEach(function(x,i){
+        x.disabled=true; var lab=x.closest(".opt"); lab.classList.add("locked");
+        var isC=R1OPTS[i].correct;
+        if(x.checked){
+          lab.classList.add(isC?"show-strong":"show-weak");
+          if(isC) correctCount++;
+        } else if(isC){
+          lab.classList.add("show-correct"); // show missed correct answers
+        }
+      });
+      score+=correctCount;
+      var meta = correctCount===3?{tag:"Strong",cls:"q-strong",title:"All three are key strengths"}
+               : correctCount===2?{tag:"Almost",cls:"q-mid",title:"Two of three"}
+               : {tag:"Reconsider",cls:"q-weak",title:"Revisit the strengths"};
+      $("r1fb").className="feedback on "+meta.cls;
+      $("r1Tag").textContent=meta.tag; $("r1Title").textContent=meta.title;
+      $("r1Body").textContent = correctCount===3
+        ? "Skilled baristas, strong local supplier relationships, and personalized service are real capabilities Harbor Café can build a strategy around. Limited purchasing power, higher costs, and few locations are constraints, not strengths."
+        : "The three key strengths are skilled baristas, strong local supplier relationships, and personalized service (now marked). Limited purchasing power, higher costs, and a small number of locations are constraints rather than capabilities to build on.";
+      $("r1Link").textContent="Internal strengths define what competitive strategy is realistic for the organization.";
+      $("r1Continue").disabled=false; $("r1Continue").textContent="Continue to Round 2";
+      $("r1Continue").focus();
+    }
+  }
+
+  // ============ ROUNDS 2-5 (single) ============
+  var ROUNDS=[
+    { stageNum:2, stage:"Know Your Customers", eyebrow:"Round 2 · Know Your Customers",
+      head:"Which group is Harbor Café best equipped to serve?",
+      lead:"Match customer preferences with Harbor Café's strengths. Choose the group the company is best positioned to serve.",
+      legend:"Select the best-fit customer group", points:1,
+      link:"Customer preferences should be matched with the organization's genuine strengths.",
+      options:[
+        {text:"Customers who want the lowest possible coffee price.", quality:"weak",
+         fb:"Weak fit. Low-price seekers reward scale and cost control — the very areas where national chains beat Harbor Café. Its strengths lie elsewhere."},
+        {text:"Customers who value local products, specialty drinks, expert staff, and personal service.", quality:"strong",
+         fb:"Best fit. This group values exactly what Harbor Café does well — local sourcing, skilled baristas, and personalized service. Customer needs and strengths line up."},
+        {text:"Customers who expect identical products in hundreds of locations.", quality:"weak",
+         fb:"Weak fit. Harbor Café has only six locations and cannot promise nationwide uniformity. This group suits large standardized chains."},
+        {text:"Customers who choose cafés only by speed and convenience.", quality:"weak",
+         fb:"Weak fit. Competing purely on speed plays to standardized operations, not to Harbor Café's personalized, local strengths."}
+      ]
+    },
+    { stageNum:3, stage:"Study Competitors", eyebrow:"Round 3 · Study Competitors",
+      head:"What is the most useful competitive insight?",
+      lead:"Competitor analysis helps find a viable position. Choose the observation that most usefully points to an opportunity.",
+      legend:"Select the strongest competitive insight", points:1,
+      link:"Competitor analysis identifies crowded spaces to avoid and gaps worth pursuing.",
+      options:[
+        {text:"National chains already dominate low-price, standardized service, while a strongly local and personalized experience is far less crowded.", quality:"strong",
+         fb:"Strongest insight. It shows where competition is fierce (low price, standardization) and where there is an open gap (local, personalized) that fits Harbor Café's strengths."},
+        {text:"National chains have more locations than Harbor Café.", quality:"weak",
+         fb:"True but not actionable on its own. It restates a constraint without pointing to an opportunity Harbor Café can pursue."},
+        {text:"Coffee is a popular product in the city.", quality:"weak",
+         fb:"Too general. Broad market popularity says nothing about where Harbor Café can compete effectively against specific rivals."},
+        {text:"Some customers occasionally try new cafés.", quality:"weak",
+         fb:"Weak. It offers no read on competitor positions or gaps, so it cannot guide a viable market position."}
+      ]
+    },
+    { stageNum:4, stage:"Choose Your Position", eyebrow:"Round 4 · Choose Your Position",
+      head:"Choose Harbor Café's competitive strategy",
+      lead:"Bring together strengths, customer needs, and competitor insight. Select the competitive position that fits best.",
+      legend:"Select the competitive strategy", points:1,
+      link:"The best position aligns organizational strengths with customer needs and market conditions.",
+      options:[
+        {text:"Cost leadership in a broad market", sub:"Compete with national chains through the lowest prices across the city.", quality:"weak",
+         fb:"Weak. Harbor Café has higher costs and limited purchasing power, so it cannot win a citywide price war against national chains."},
+        {text:"Differentiation in a focused market", sub:"Serve customers who value local products, specialty drinks, knowledgeable staff, and personalized service.", quality:"strong", strategy:"Differentiation in a focused market",
+         fb:"Best choice. Focused differentiation aligns Harbor Café's strengths (local sourcing, skilled baristas, personal service) with an underserved segment that values them — away from the crowded low-price space."},
+        {text:"Cost leadership in a focused market", sub:"Offer the lowest prices only to a small customer group.", quality:"weak",
+         fb:"Weak. Low prices still depend on cost advantages Harbor Café lacks, and limiting that to a small group does not solve the cost problem."},
+        {text:"Differentiation in a broad market", sub:"Offer many premium services to every possible customer without a clear priority.", quality:"weak",
+         fb:"Weak. Serving everyone with no clear priority stretches limited resources and breaks strategic consistency."}
+      ]
+    },
+    { stageNum:5, stage:"Review and Adjust", eyebrow:"Round 5 · Review and Adjust",
+      head:"Choose the most appropriate next action",
+      lead:"Six months in, review the results below and decide how to respond while keeping the strategy on track.",
+      legend:"Select the best next action", points:1,
+      link:"Review and adjustment should improve execution while preserving a strategy that is working.",
+      scenario:{ title:"Results — six months after implementation", items:[
+        "Customer satisfaction increased.",
+        "Sales of local food products increased.",
+        "Average customer spending increased.",
+        "One location has long service times during busy hours.",
+        "A national chain introduced a limited local-products promotion."
+      ]},
+      options:[
+        {text:"Abandon differentiation and immediately become the lowest-price café.", quality:"weak",
+         fb:"Weak. The strategy is clearly working, and switching to low price moves onto ground where national chains dominate and Harbor Café is weakest."},
+        {text:"Ignore the service delays because customer satisfaction has improved.", quality:"weak",
+         fb:"Weak. Slow service at a busy location threatens the personalized experience that defines the strategy. Review should lead to action, not inaction."},
+        {text:"Maintain the focused differentiation strategy, improve service flow at the busy location, and keep strengthening local supplier partnerships.", quality:"strong",
+         fb:"Best choice. This preserves a strategy that is producing results while fixing the execution gap and reinforcing the local sourcing advantage a competitor is now imitating."},
+        {text:"Add unrelated products and services to attract every possible customer.", quality:"weak",
+         fb:"Weak. Chasing every customer breaks the focus and consistency that made the strategy successful."}
+      ]
+    }
+  ];
+
+  var rState={i:0,answered:false};
+  function renderRound(){
+    var r=ROUNDS[rState.i]; rState.answered=false;
+    $("progLabel").textContent="Step "+r.stageNum+" of 6";
+    $("progStage").textContent=r.stage;
+    $("roundEyebrow").textContent=r.eyebrow;
+    $("roundHead").textContent=r.head;
+    $("roundLead").textContent=r.lead;
+    $("roundLegend").textContent=r.legend;
+    setBars(r.stageNum-1); setTracker(r.stageNum, r.stageNum-1);
+
+    var sc=$("roundScenario");
+    if(r.scenario){
+      $("roundScenarioTitle").textContent=r.scenario.title;
+      var body=$("roundScenarioBody"); body.innerHTML="";
+      var ul=document.createElement("ul"); ul.className="facts";
+      r.scenario.items.forEach(function(it){
+        var li=document.createElement("li");
+        li.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 8v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.1" fill="currentColor"/></svg>';
+        var s=document.createElement("span"); s.textContent=it; li.appendChild(s); ul.appendChild(li);
+      });
+      body.appendChild(ul); sc.classList.remove("hidden");
+    } else sc.classList.add("hidden");
+
+    var box=$("options"); box.innerHTML="";
+    r.options.forEach(function(opt,i){
+      var id="o-"+rState.i+"-"+i;
+      var label=document.createElement("label"); label.className="opt"; label.setAttribute("for",id);
+      var input=document.createElement("input"); input.type="radio"; input.name="r"+rState.i; input.id=id; input.value=String(i);
+      input.setAttribute("aria-describedby", id+"-mark");
+      var txt=document.createElement("span"); txt.className="otxt";
+      txt.textContent=opt.text;
+      if(opt.sub){ var sub=document.createElement("span"); sub.className="osub"; sub.textContent=opt.sub; txt.appendChild(sub); }
+      var mark=document.createElement("span"); mark.id=id+"-mark";
+      mark.innerHTML='<span class="mark m-strong"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Best fit</span>'+
+        '<span class="mark m-weak"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>Weaker fit</span>'+
+        '<span class="mark m-correct"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Best fit</span>';
+      label.appendChild(input); label.appendChild(txt); label.appendChild(mark);
+      box.appendChild(label);
+      input.addEventListener("change", function(){ lockSingle(r,i); });
+    });
+
+    var fb=$("feedback"); fb.className="feedback";
+    var cont=$("continueBtn"); cont.disabled=true; cont.textContent="Select an option to continue";
+    $("roundHead").focus();
+  }
+  function lockSingle(r, idx){
+    if(rState.answered) return; rState.answered=true;
+    var inputs=Array.prototype.slice.call($("options").querySelectorAll("input"));
+    var opt=r.options[idx];
+    if(opt.quality==="strong"){ score+=r.points; if(opt.strategy) chosenStrategy=opt.strategy; }
+    else if(r.stageNum===4){ /* record chosen strategy label for wrong picks too */ chosenStrategy=opt.text; }
+    inputs.forEach(function(x,i){
+      x.disabled=true; var lab=x.closest(".opt"); lab.classList.add("locked"); lab.classList.remove("sel");
+      var q=r.options[i].quality;
+      if(i===idx){ lab.classList.add("sel"); lab.classList.add(q==="strong"?"show-strong":"show-weak"); }
+      else if(q==="strong"){ lab.classList.add("show-correct"); }
+    });
+    var meta = opt.quality==="strong"?{tag:"Strong",cls:"q-strong",title:"Well aligned"}
+             : {tag:"Reconsider",cls:"q-weak",title:"Consider this"};
+    var fb=$("feedback"); fb.className="feedback on "+meta.cls;
+    $("fbTag").textContent=meta.tag; $("fbTitle").textContent=meta.title;
+    $("fbBody").textContent=opt.fb; $("fbLink").textContent=r.link;
+    var cont=$("continueBtn"); cont.disabled=false;
+    cont.textContent = "Continue to "+ (rState.i < ROUNDS.length-1 ? "Round "+(r.stageNum+1) : "the Consistency Check");
+    cont.focus();
+  }
+  function nextRound(){
+    if(!rState.answered) return;
+    if(rState.i < ROUNDS.length-1){ rState.i++; renderRound(); roundSec.scrollIntoView({behavior:"smooth",block:"start"}); }
+    else { goConsistency(); }
+  }
+
+  // ============ CONSISTENCY CHECK ============
+  var CONSIST=[
+    {d:"Train baristas in specialty drink preparation.", aligned:true,
+     fb:"Aligned. Stronger specialty skills reinforce the differentiated, expert experience customers value."},
+    {d:"Replace local products with the cheapest available items.", aligned:false,
+     fb:"Misaligned. Dropping local products abandons a core differentiator and chases cost — the opposite of the strategy."},
+    {d:"Highlight local suppliers in café displays and marketing.", aligned:true,
+     fb:"Aligned. Promoting local sourcing makes the differentiation visible and consistent across marketing."},
+    {d:"Reduce personalized service to copy national chains.", aligned:false,
+     fb:"Misaligned. Cutting personalized service imitates competitors and undermines the experience the strategy depends on."},
+    {d:"Improve queue management while maintaining staff interaction.", aligned:true,
+     fb:"Aligned. Faster flow that preserves personal interaction fixes execution without breaking the strategy."}
+  ];
+  var cDone=0, cAnswered=[];
+  function buildConsistency(){
+    cDone=0; cAnswered=[];
+    var box=$("consistList"); box.innerHTML="";
+    CONSIST.forEach(function(item,i){
+      cAnswered[i]=false;
+      var row=document.createElement("div"); row.className="crow";
+      var cd=document.createElement("p"); cd.className="cd";
+      cd.innerHTML='<b>Decision '+(i+1)+'</b>'+item.d;
+      row.appendChild(cd);
+      var tc=document.createElement("div"); tc.className="twochoice"; tc.setAttribute("role","group");
+      tc.setAttribute("aria-label","Decision "+(i+1)+": aligned or misaligned");
+      ["Aligned","Misaligned"].forEach(function(val){
+        var b=document.createElement("button"); b.type="button"; b.setAttribute("aria-pressed","false");
+        var icon = val==="Aligned"
+          ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+          : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+        b.innerHTML=icon+val;
+        b.addEventListener("click", function(){ markConsist(i,val,tc,item); });
+        tc.appendChild(b);
+      });
+      row.appendChild(tc);
+      var fb=document.createElement("div"); fb.className="cfb"; fb.id="cfb-"+i; fb.setAttribute("role","status");
+      row.appendChild(fb);
+      box.appendChild(row);
+    });
+    $("cNote").textContent="0 of 5 marked";
+    $("cContinue").disabled=true;
+  }
+  function markConsist(i,val,tc,item){
+    if(cAnswered[i]) return; cAnswered[i]=true;
+    var chosenAligned = (val==="Aligned");
+    var correct = (chosenAligned===item.aligned);
+    if(correct) score++;
+    tc.querySelectorAll("button").forEach(function(b){
+      b.disabled=true;
+      var isChosen = b.textContent.indexOf(val)!==-1;
+      b.setAttribute("aria-pressed", isChosen?"true":"false");
+    });
+    var fb=$("cfb-"+i);
+    fb.className="cfb on "+(correct?"ok":"no");
+    var label = correct
+      ? '<span class="cflabel"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Correct</span>'
+      : '<span class="cflabel"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 8v5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.4" fill="currentColor"/></svg>Not quite &middot; This is '+(item.aligned?"Aligned":"Misaligned")+'</span>';
+    fb.innerHTML=label+"<span>"+item.fb+"</span>";
+    cDone++; $("cNote").textContent=cDone+" of 5 marked";
+    if(cDone===CONSIST.length){ $("cContinue").disabled=false; }
+  }
+
+  // ============ NAV / RESULTS ============
+  function goConsistency(){
+    roundSec.classList.add("hidden");
+    consist.classList.remove("hidden");
+    buildConsistency();
+    setBars(5); setTracker(6,5);
+    $("cHead").focus();
+    consist.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  function showResults(){
+    consist.classList.add("hidden"); results.classList.remove("hidden");
+    setTracker(0,6); setBars(6);
+    $("scoreNum").textContent=score; $("scoreDen").textContent="of "+MAXSCORE;
+    $("ring").style.setProperty("--p",(score/MAXSCORE*100));
+    $("chosenText").textContent=chosenStrategy;
+    var pct=score/MAXSCORE, head, sub;
+    if(pct>=1){ head="Outstanding strategic fit"; sub="You aligned strengths, customers, and competition into a consistent, well-executed strategy."; }
+    else if(pct>=0.75){ head="Strong work"; sub="You built a sound competitive position. Review any feedback to tighten the details."; }
+    else if(pct>=0.5){ head="Good progress"; sub="You're connecting the pieces of competitive strategy. Revisit the feedback and try again."; }
+    else if(pct>=0.25){ head="Keep going"; sub="You made some aligned choices. Replay to see how each step builds on the last."; }
+    else { head="Let's build on this"; sub="Replay the activity — the feedback shows how strengths, customers, and competitors shape strategy."; }
+    $("scoreHeadline").textContent=head; $("scoreSub").textContent=sub;
+    results.focus(); results.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+
+  function start(){
+    score=0; chosenStrategy="—"; rState={i:0,answered:false};
+    [intro,results,roundSec,consist].forEach(function(el){el.classList.add("hidden");});
+    r1.classList.remove("hidden");
+    buildR1(); setTracker(1,0); setBars(0);
+    $("r1Head").focus(); r1.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  function goRound2(){ r1.classList.add("hidden"); roundSec.classList.remove("hidden"); rState.i=0; renderRound(); roundSec.scrollIntoView({behavior:"smooth",block:"start"}); }
+  function restart(){
+    score=0; chosenStrategy="—";
+    [results,roundSec,consist,r1].forEach(function(el){el.classList.add("hidden");});
+    intro.classList.remove("hidden");
+    setTracker(1,0); setBars(0);
+    intro.scrollIntoView({behavior:"smooth",block:"start"}); $("startBtn").focus();
+  }
+
+  $("startBtn").addEventListener("click", start);
+  $("r1Continue").addEventListener("click", goRound2);
+  $("continueBtn").addEventListener("click", nextRound);
+  $("cContinue").addEventListener("click", showResults);
+  $("restartBtn").addEventListener("click", restart);
+  $("r1Form").addEventListener("submit", function(e){e.preventDefault();});
+  $("roundForm").addEventListener("submit", function(e){e.preventDefault();});
+
+  setTracker(1,0); setBars(0);
+})();
+</script>
+</body>
+</html>
